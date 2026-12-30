@@ -1,0 +1,13 @@
+Debug/
+Release/
+ipch/
+*.sdf
+*.suo
+*.opensdf
+*.user
+*.obj
+*.pdb
+*.ilk
+*.exe
+*.tlog
+*.log
