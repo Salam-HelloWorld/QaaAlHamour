@@ -408,19 +408,19 @@ void NeighborhoodBuilder::drawPineappleHouse(float cx, float cz) {
     glPushMatrix();
     glTranslatef(cx, 0.0f, cz);
 
-   int slices = 112;
+    int slices = 112;
     int stacks = 56;
     float topY = getPineappleY(1.0f);
 
     if (hasPineappleTex && texManager != NULL) {
         glEnable(GL_TEXTURE_2D);
         texManager->bind("pineapple");
-        glColor3f(1.0f, 1.0f, 1.0f);
+        glColor3f(0.88f, 0.85f, 0.78f);
     } else {
         glDisable(GL_TEXTURE_2D);
     }
 
-    // السطح الخارجي للأناناس مع تفريغ فتحة الباب المقوّسة + فتحتي الشباكين الدائريين
+    // Outer pineapple shell with door arch and two circular window cutouts
     for (int j = 0; j < stacks; j++) {
         float t0 = (float)j / stacks;
         float t1 = (float)(j + 1) / stacks;
@@ -441,7 +441,6 @@ void NeighborhoodBuilder::drawPineappleHouse(float cx, float cz) {
             float xMid = cosf(aMid) * rMid;
             float zMid = sinf(aMid) * rMid;
 
-            // تفريغ فتحة الباب وتفريغ فتحتي الشباكين
             if (isInsideDoorArch(xMid, yMid, zMid, 1.95f, 2.4f)) continue;
             if (isInsidePineappleWindow(xMid, yMid, zMid, 1.0f)) continue;
 
@@ -453,16 +452,16 @@ void NeighborhoodBuilder::drawPineappleHouse(float cx, float cz) {
             float c0 = cosf(a0), s0 = sinf(a0);
             float c1 = cosf(a1), s1 = sinf(a1);
 
-            glNormal3f(c0, ny0, s0); glTexCoord2f((float)i / slices * 4.0f, t0 * 3.0f);
+            glNormal3f(c0, ny0, s0); glTexCoord2f((float)i / slices * 3.0f, t0 * 1.0f);
             glVertex3f(c0 * r0, y0, s0 * r0);
 
-            glNormal3f(c1, ny0, s1); glTexCoord2f((float)(i + 1) / slices * 4.0f, t0 * 3.0f);
+            glNormal3f(c1, ny0, s1); glTexCoord2f((float)(i + 1) / slices * 3.0f, t0 * 1.0f);
             glVertex3f(c1 * r0, y0, s1 * r0);
 
-            glNormal3f(c1, ny1, s1); glTexCoord2f((float)(i + 1) / slices * 4.0f, t1 * 3.0f);
+            glNormal3f(c1, ny1, s1); glTexCoord2f((float)(i + 1) / slices * 3.0f, t1 * 1.0f);
             glVertex3f(c1 * r1, y1, s1 * r1);
 
-            glNormal3f(c0, ny1, s0); glTexCoord2f((float)i / slices * 4.0f, t1 * 3.0f);
+            glNormal3f(c0, ny1, s0); glTexCoord2f((float)i / slices * 3.0f, t1 * 1.0f);
             glVertex3f(c0 * r1, y1, s0 * r1);
         }
         glEnd();
@@ -470,47 +469,7 @@ void NeighborhoodBuilder::drawPineappleHouse(float cx, float cz) {
 
     glDisable(GL_TEXTURE_2D);
 
-    // رسم شبكة المعيّنات المتناسقة (مع تخطي الباب والشباكين)
-    if (!hasPineappleTex) {
-        glLineWidth(2.0f);
-        glColor3f(0.68f, 0.34f, 0.12f);
-        int numSpirals = 12;
-        int segs = 36;
-        float twist = 0.55f * PI_N;
-
-        glBegin(GL_LINES);
-        for (int s = 0; s < numSpirals; s++) {
-            float baseA = (float)s / numSpirals * 2.0f * PI_N;
-
-            for (int dir = -1; dir <= 1; dir += 2) {
-                for (int k = 0; k < segs; k++) {
-                    float t0 = (float)k / segs;
-                    float t1 = (float)(k + 1) / segs;
-                    float y0 = getPineappleY(t0);
-                    float y1 = getPineappleY(t1);
-                    float r0 = getPineappleRadius(t0) + 0.05f;
-                    float r1 = getPineappleRadius(t1) + 0.05f;
-
-                    float a0 = baseA + dir * t0 * twist;
-                    float a1 = baseA + dir * t1 * twist;
-
-                    float x0 = cosf(a0) * r0, z0 = sinf(a0) * r0;
-                    float x1 = cosf(a1) * r1, z1 = sinf(a1) * r1;
-                    float xm = 0.5f * (x0 + x1), ym = 0.5f * (y0 + y1), zm = 0.5f * (z0 + z1);
-
-                    if (isInsideDoorArch(xm, ym, zm, 2.55f, 2.4f)) continue;
-                    if (isInsidePineappleWindow(xm, ym, zm, 1.18f)) continue;
-
-                    glVertex3f(x0, y0, z0);
-                    glVertex3f(x1, y1, z1);
-                }
-            }
-        }
-        glEnd();
-        glLineWidth(1.0f);
-    }
-
-    // إغلاق القمة الصغيرة أسفل الأوراق
+    // Top cap under leaves
     glColor3f(0.76f, 0.48f, 0.18f);
     glPushMatrix();
     glTranslatef(0.0f, topY, 0.0f);
@@ -518,7 +477,7 @@ void NeighborhoodBuilder::drawPineappleHouse(float cx, float cz) {
     gluDisk(quad, 0.0f, getPineappleRadius(1.0f), 20, 1);
     glPopMatrix();
 
-    // تاج أوراق الأناناس الكثيف والطويل
+    // Pineapple leaf crown
     glColor3f(0.22f, 0.48f, 0.24f);
     for (int k = 0; k < 10; k++) {
         glPushMatrix();
@@ -555,7 +514,7 @@ void NeighborhoodBuilder::drawPineappleHouse(float cx, float cz) {
     gluCylinder(quad, 1.05f, 0.0f, 10.2f, 8, 2);
     glPopMatrix();
 
-    // إطار الباب المقوّس المحكم وباب الأناناس المتحرك بزر O
+    // Arched door frame and interactive door (Key O)
     glPushMatrix();
     glTranslatef(0.0f, 0.0f, 6.10f);
     glColor3f(0.56f, 0.66f, 0.74f);
@@ -569,7 +528,7 @@ void NeighborhoodBuilder::drawPineappleHouse(float cx, float cz) {
     glColor3f(0.46f, 0.58f, 0.68f);
     drawArchedSolid(3.22f, 2.42f, 0.28f);
 
-    // دفة السفينة الدائرية بمنتصف الباب
+    // Ship wheel handle on door
     glPushMatrix();
     glTranslatef(0.0f, 2.0f, 0.22f);
     glColor3f(0.74f, 0.82f, 0.88f);
@@ -585,7 +544,7 @@ void NeighborhoodBuilder::drawPineappleHouse(float cx, float cz) {
     glPopMatrix();
     glPopMatrix();
 
-   // المدخنة الجانبية المثنية على اليمين (مثبّتة على السطح الخارجي بدون اختراق غرفة النوم)
+    // Side bent chimney
     glColor3f(0.58f, 0.68f, 0.76f);
     glPushMatrix();
     float chT = 0.48f;
@@ -597,12 +556,11 @@ void NeighborhoodBuilder::drawPineappleHouse(float cx, float cz) {
     glTranslatef(0.0f, 0.0f, 2.2f);
     gluSphere(quad, 0.45f, 12, 12);
     glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-  gluCylinder(quad, 0.42f, 0.58f, 2.6f, 14, 2);
-    glPopMatrix(); // إغلاق المدخنة
+    gluCylinder(quad, 0.42f, 0.58f, 2.6f, 14, 2);
+    glPopMatrix();
 
-    glPopMatrix(); // إغلاق بيت الأناناس (لو هاد ناقص بيطلع الجدار الداخلي لبرا!)
+    glPopMatrix();
 }
-
 // رسم الطابق الأول (غرفة المعيشة) مع فاصل دائري 100% داخل الجدران وشباك مفرّغ
 void NeighborhoodBuilder::drawPineappleInterior(float cx, float cz) {
     glPushMatrix();

@@ -10,10 +10,12 @@ private:
     GLUquadric* quad;
     bool hasSandTex;
     bool hasRoadTex;
+    bool hasRockTex;
+    bool hasSkyTex;
 
     void drawSeafloor();
     void drawSeaRoads();
-    void drawRockCluster(float x, float y, float z, float scaleX, float scaleY, float scaleZ, float rotY, int seed);
+    void drawRockCluster(float x, float y, float z, float scaleX, float scaleY, float scaleZ, float rotY);
     void drawPerimeterRocks();
     void drawUnderwaterSkybox();
     void setupFog();

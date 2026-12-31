@@ -3,21 +3,12 @@
 
 static const float PI_TW = 3.14159265f;
 
-// دالة حتمية لتوليد تعرجات ثابتة للصخور بدون وميض
-static float hashNoise(float x, float z, int seed) {
-    float v = sinf(x * 12.9898f + z * 78.233f + seed * 37.719f) * 43758.5453f;
-    return v - floorf(v);
-}
-
-// دالة موحّدة لحساب ارتفاع قاع البحر عند أي نقطة (x, z) لمنع أي شقوق بين الصفوف
 static float getSeafloorY(float x, float z) {
-    // إبقاء كامل منطقة المدينة والشوارع مستوية تماماً (Y = 0)
     float ax = fabsf(x);
     float az = fabsf(z);
     float edge = (ax > az) ? ax : az;
     if (edge <= 105.0f) return 0.0f;
 
-    // ارتفاع ناعم وتدريجي فقط عند الأطراف البعيدة جداً خلف الشوارع
     float t = (edge - 105.0f) / 35.0f;
     if (t > 1.0f) t = 1.0f;
     return t * t * (sinf(x * 0.05f) * cosf(z * 0.05f) * 3.0f + 2.5f);
@@ -28,6 +19,7 @@ TerrainAndWater::TerrainAndWater() {
     quad = NULL;
     hasSandTex = false;
     hasRoadTex = false;
+    hasRockTex = false;
 }
 
 TerrainAndWater::~TerrainAndWater() {
@@ -45,6 +37,7 @@ void TerrainAndWater::init(TextureManager& texMgr) {
 
     hasSandTex = texManager->loadBMP("sand", "assets/textures/sand.bmp");
     hasRoadTex = texManager->loadBMP("road", "assets/textures/road.bmp");
+    hasRockTex = texManager->loadBMP("rock", "assets/textures/rock.bmp");
 }
 
 void TerrainAndWater::setupFog() {
@@ -79,16 +72,15 @@ void TerrainAndWater::drawSeafloor() {
         glBegin(GL_QUAD_STRIP);
         for (int x = 0; x <= grid; x++) {
             float x0 = -size * 0.5f + x * step;
-
             float y0 = getSeafloorY(x0, z0);
             float y1 = getSeafloorY(x0, z1);
 
             glNormal3f(0.0f, 1.0f, 0.0f);
-            glTexCoord2f(x * 0.35f, z * 0.35f);
+            glTexCoord2f(x * 0.15f, z * 0.15f);
             glVertex3f(x0, y0, z0);
 
             glNormal3f(0.0f, 1.0f, 0.0f);
-            glTexCoord2f(x * 0.35f, (z + 1) * 0.35f);
+            glTexCoord2f(x * 0.15f, (z + 1) * 0.15f);
             glVertex3f(x0, y1, z1);
         }
         glEnd();
@@ -113,7 +105,7 @@ void TerrainAndWater::drawSeaRoads() {
     const float roadY = 0.08f;
     const float halfW = 3.8f;
 
-    // 1. طريق دائري/بيضاوي منحني ومغلق بالكامل يحيط بالمدينة (بدون أي نهايات مقطوعة)
+    // 1. Outer ring road
     const int segs = 96;
     const float rx = 90.0f;
     const float rz = 86.0f;
@@ -123,44 +115,60 @@ void TerrainAndWater::drawSeaRoads() {
         float a = (float)i / segs * 2.0f * PI_TW;
         float ca = cosf(a);
         float sa = sinf(a);
+        float u = (float)i / segs * 74.0f;
 
         glNormal3f(0.0f, 1.0f, 0.0f);
-        glTexCoord2f((float)i * 0.5f, 0.0f);
+        glTexCoord2f(u, 0.0f);
         glVertex3f(ca * (rx - halfW), roadY, sa * (rz - halfW));
 
-        glTexCoord2f((float)i * 0.5f, 2.0f);
+        glTexCoord2f(u, 1.0f);
         glVertex3f(ca * (rx + halfW), roadY, sa * (rz + halfW));
     }
     glEnd();
 
-    // 2. الشارع الرئيسي الأفقي (يمر أمام البيوت ويتصل مباشرة بالطريق الدائري من اليمين واليسار)
-    glBegin(GL_QUADS);
-    glNormal3f(0.0f, 1.0f, 0.0f);
-    glTexCoord2f(0.0f, 0.0f);  glVertex3f(-89.5f, roadY + 0.01f, -12.0f);
-    glTexCoord2f(22.0f, 0.0f); glVertex3f( 89.5f, roadY + 0.01f, -12.0f);
-    glTexCoord2f(22.0f, 2.0f); glVertex3f( 89.5f, roadY + 0.01f,  -4.5f);
-    glTexCoord2f(0.0f, 2.0f);  glVertex3f(-89.5f, roadY + 0.01f,  -4.5f);
+    // 2. Horizontal road (segmented for uniform fog and lighting)
+    const int roadSegs = 32;
+    glBegin(GL_QUAD_STRIP);
+    for (int i = 0; i <= roadSegs; i++) {
+        float t = (float)i / roadSegs;
+        float x = -89.5f + t * 179.0f;
+        float u = t * 24.0f;
+
+        glNormal3f(0.0f, 1.0f, 0.0f);
+        glTexCoord2f(u, 0.0f);
+        glVertex3f(x, roadY + 0.01f, -12.0f);
+
+        glTexCoord2f(u, 1.0f);
+        glVertex3f(x, roadY + 0.01f, -4.5f);
+    }
     glEnd();
 
-    // 3. الشارع الرئيسي الطولي في المنتصف (يتصل مباشرة بالطريق الدائري من الشمال والجنوب)
-    glBegin(GL_QUADS);
-    glNormal3f(0.0f, 1.0f, 0.0f);
-    glTexCoord2f(0.0f, 0.0f);  glVertex3f(-3.8f, roadY + 0.015f, -86.0f);
-    glTexCoord2f(2.0f, 0.0f);  glVertex3f( 3.8f, roadY + 0.015f, -86.0f);
-    glTexCoord2f(2.0f, 22.0f); glVertex3f( 3.8f, roadY + 0.015f,  86.0f);
-    glTexCoord2f(0.0f, 22.0f); glVertex3f(-3.8f, roadY + 0.015f,  86.0f);
+    // 3. Vertical road (segmented with matching texture orientation)
+    glBegin(GL_QUAD_STRIP);
+    for (int i = 0; i <= roadSegs; i++) {
+        float t = (float)i / roadSegs;
+        float z = -86.0f + t * 172.0f;
+        float u = t * 23.0f;
+
+        glNormal3f(0.0f, 1.0f, 0.0f);
+        glTexCoord2f(u, 0.0f);
+        glVertex3f(-3.8f, roadY + 0.015f, z);
+
+        glTexCoord2f(u, 1.0f);
+        glVertex3f( 3.8f, roadY + 0.015f, z);
+    }
     glEnd();
 
-    // 4. وصلات قصيرة من الشارع الأفقي إلى مداخل البيوت الثلاثة
+    // 4. Branches to the three houses
     float branchesX[3] = { -22.0f, -42.0f, -62.0f };
     for (int i = 0; i < 3; i++) {
         float bx = branchesX[i];
         glBegin(GL_QUADS);
         glNormal3f(0.0f, 1.0f, 0.0f);
         glTexCoord2f(0.0f, 0.0f); glVertex3f(bx - 3.0f, roadY + 0.02f, -19.5f);
-        glTexCoord2f(2.0f, 0.0f); glVertex3f(bx + 3.0f, roadY + 0.02f, -19.5f);
-        glTexCoord2f(2.0f, 2.0f); glVertex3f(bx + 3.6f, roadY + 0.02f, -11.5f);
-        glTexCoord2f(0.0f, 2.0f); glVertex3f(bx - 3.6f, roadY + 0.02f, -11.5f);
+        glTexCoord2f(0.0f, 1.0f); glVertex3f(bx + 3.0f, roadY + 0.02f, -19.5f);
+        glTexCoord2f(1.1f, 1.0f); glVertex3f(bx + 3.6f, roadY + 0.02f, -11.5f);
+        glTexCoord2f(1.1f, 0.0f); glVertex3f(bx - 3.6f, roadY + 0.02f, -11.5f);
         glEnd();
     }
 
@@ -168,85 +176,52 @@ void TerrainAndWater::drawSeaRoads() {
     glPopMatrix();
 }
 
-void TerrainAndWater::drawRockCluster(float x, float y, float z, float scaleX, float scaleY, float scaleZ, float rotY, int seed) {
+void TerrainAndWater::drawRockCluster(float x, float y, float z, float scaleX, float scaleY, float scaleZ, float rotY) {
     glPushMatrix();
     glTranslatef(x, y, z);
     glRotatef(rotY, 0.0f, 1.0f, 0.0f);
-    glDisable(GL_TEXTURE_2D);
 
-    const int parts = 4;
-    const int slices = 12;
-    const int stacks = 7;
-
-    for (int p = 0; p < parts; p++) {
-        float angle = (seed * 41.0f + p * 92.0f) * PI_TW / 180.0f;
-        float ox = cosf(angle) * 2.2f * scaleX;
-        float oz = sinf(angle) * 2.0f * scaleZ;
-        float rx = 3.0f * scaleX * (0.72f + 0.35f * hashNoise((float)p, 1.0f, seed));
-        float ry = 4.4f * scaleY * (0.70f + 0.45f * hashNoise((float)p, 2.0f, seed));
-        float rz = 2.8f * scaleZ * (0.72f + 0.35f * hashNoise((float)p, 3.0f, seed));
-
-        for (int j = 0; j < stacks; j++) {
-            float v0 = (float)j / stacks;
-            float v1 = (float)(j + 1) / stacks;
-            float phi0 = v0 * (PI_TW * 0.52f);
-            float phi1 = v1 * (PI_TW * 0.52f);
-
-            glBegin(GL_QUADS);
-            for (int i = 0; i < slices; i++) {
-                float u0 = (float)i / slices * 2.0f * PI_TW;
-                float u1 = (float)(i + 1) / slices * 2.0f * PI_TW;
-
-                float jitter00 = 0.78f + 0.42f * hashNoise(u0, phi0, seed + p);
-                float jitter10 = 0.78f + 0.42f * hashNoise(u1, phi0, seed + p);
-                float jitter11 = 0.78f + 0.42f * hashNoise(u1, phi1, seed + p);
-                float jitter01 = 0.78f + 0.42f * hashNoise(u0, phi1, seed + p);
-
-                float leanX = (hashNoise((float)p, 7.0f, seed) - 0.5f) * 2.0f * v1;
-                float leanZ = (hashNoise((float)p, 9.0f, seed) - 0.5f) * 2.0f * v1;
-
-                float shade = 0.85f + 0.25f * v0;
-                glColor3f(0.24f * shade, 0.24f * shade, 0.36f * shade);
-
-                float x00 = ox + cosf(u0) * cosf(phi0) * rx * jitter00;
-                float y00 = y + sinf(phi0) * ry * 0.85f;
-                float z00 = oz + sinf(u0) * cosf(phi0) * rz * jitter00;
-
-                float x10 = ox + cosf(u1) * cosf(phi0) * rx * jitter10;
-                float y10 = y + sinf(phi0) * ry * 0.85f;
-                float z10 = oz + sinf(u1) * cosf(phi0) * rz * jitter10;
-
-                float x11 = ox + leanX + cosf(u1) * cosf(phi1) * rx * jitter11;
-                float y11 = y + sinf(phi1) * ry;
-                float z11 = oz + leanZ + sinf(u1) * cosf(phi1) * rz * jitter11;
-
-                float x01 = ox + leanX + cosf(u0) * cosf(phi1) * rx * jitter01;
-                float y01 = y + sinf(phi1) * ry;
-                float z01 = oz + leanZ + sinf(u0) * cosf(phi1) * rz * jitter01;
-
-                glNormal3f(cosf(u0) * cosf(phi0), sinf(phi0) + 0.25f, sinf(u0) * cosf(phi0));
-                glVertex3f(x00, y00, z00);
-                glVertex3f(x10, y10, z10);
-                glVertex3f(x11, y11, z11);
-                glVertex3f(x01, y01, z01);
-            }
-            glEnd();
-        }
+    if (hasRockTex && texManager != NULL) {
+        glEnable(GL_TEXTURE_2D);
+        texManager->bind("rock");
+        glColor3f(0.85f, 0.88f, 0.92f);
+    } else {
+        glDisable(GL_TEXTURE_2D);
+        glColor3f(0.28f, 0.30f, 0.42f);
     }
 
+    // Main center rock
+    glPushMatrix();
+    glScalef(3.2f * scaleX, 4.5f * scaleY, 2.8f * scaleZ);
+    gluSphere(quad, 1.0, 12, 10);
+    glPopMatrix();
+
+    // Secondary side rock
+    glPushMatrix();
+    glTranslatef(2.6f * scaleX, 0.0f, 1.2f * scaleZ);
+    glScalef(2.4f * scaleX, 3.0f * scaleY, 2.2f * scaleZ);
+    gluSphere(quad, 1.0, 10, 8);
+    glPopMatrix();
+
+    // Smaller front rock
+    glPushMatrix();
+    glTranslatef(-2.2f * scaleX, 0.0f, 1.8f * scaleZ);
+    glScalef(1.9f * scaleX, 2.2f * scaleY, 2.0f * scaleZ);
+    gluSphere(quad, 1.0, 10, 8);
+    glPopMatrix();
+
+    glDisable(GL_TEXTURE_2D);
     glPopMatrix();
 }
 
 void TerrainAndWater::drawPerimeterRocks() {
-    // صخور متباعدة على الأطراف الخارجية فقط (خارج الطريق الدائري) لإكمال الخلفية
-    // وترك الأرباع الأربعة الداخلية فارغة ومفتوحة بالكامل للمناطق الأخرى
-    drawRockCluster(-108.0f, -0.3f,  -45.0f, 1.8f, 2.4f, 1.6f,  20.0f, 1);
-    drawRockCluster( -65.0f, -0.3f, -104.0f, 2.0f, 2.6f, 1.7f,  75.0f, 2);
-    drawRockCluster(  55.0f, -0.3f, -102.0f, 1.9f, 2.3f, 1.6f, 130.0f, 3);
-    drawRockCluster( 110.0f, -0.3f,  -30.0f, 2.0f, 2.5f, 1.7f, 185.0f, 4);
-    drawRockCluster(  95.0f, -0.3f,   68.0f, 1.8f, 2.2f, 1.5f, 240.0f, 5);
-    drawRockCluster( -20.0f, -0.3f,  106.0f, 1.9f, 2.3f, 1.6f, 295.0f, 6);
-    drawRockCluster(-106.0f, -0.3f,   52.0f, 1.7f, 2.1f, 1.5f, 340.0f, 7);
+    drawRockCluster(-108.0f, -0.5f,  -45.0f, 1.8f, 2.4f, 1.6f,  20.0f);
+    drawRockCluster( -65.0f, -0.5f, -104.0f, 2.0f, 2.6f, 1.7f,  75.0f);
+    drawRockCluster(  55.0f, -0.5f, -102.0f, 1.9f, 2.3f, 1.6f, 130.0f);
+    drawRockCluster( 110.0f, -0.5f,  -30.0f, 2.0f, 2.5f, 1.7f, 185.0f);
+    drawRockCluster(  95.0f, -0.5f,   68.0f, 1.8f, 2.2f, 1.5f, 240.0f);
+    drawRockCluster( -20.0f, -0.5f,  106.0f, 1.9f, 2.3f, 1.6f, 295.0f);
+    drawRockCluster(-106.0f, -0.5f,   52.0f, 1.7f, 2.1f, 1.5f, 340.0f);
 }
 
 void TerrainAndWater::drawUnderwaterSkybox() {
@@ -257,19 +232,19 @@ void TerrainAndWater::drawUnderwaterSkybox() {
 
     const float r = 175.0f;
     glBegin(GL_QUADS);
-    // أمام (-Z)
+    // Back
     glColor3f(0.05f, 0.25f, 0.39f); glVertex3f(-r,  r, -r); glVertex3f( r,  r, -r);
     glColor3f(0.14f, 0.50f, 0.58f); glVertex3f( r, -r, -r); glVertex3f(-r, -r, -r);
-    // خلف (+Z)
+    // Front
     glColor3f(0.05f, 0.25f, 0.39f); glVertex3f( r,  r,  r); glVertex3f(-r,  r,  r);
     glColor3f(0.14f, 0.50f, 0.58f); glVertex3f(-r, -r,  r); glVertex3f( r, -r,  r);
-    // يسار (-X)
+    // Left
     glColor3f(0.05f, 0.25f, 0.39f); glVertex3f(-r,  r,  r); glVertex3f(-r,  r, -r);
     glColor3f(0.14f, 0.50f, 0.58f); glVertex3f(-r, -r, -r); glVertex3f(-r, -r,  r);
-    // يمين (+X)
+    // Right
     glColor3f(0.05f, 0.25f, 0.39f); glVertex3f( r,  r, -r); glVertex3f( r,  r,  r);
     glColor3f(0.14f, 0.50f, 0.58f); glVertex3f( r, -r,  r); glVertex3f( r, -r, -r);
-    // أعلى (+Y)
+    // Top
     glColor3f(0.04f, 0.20f, 0.34f); glVertex3f(-r,  r,  r); glVertex3f( r,  r,  r);
     glVertex3f( r,  r, -r); glVertex3f(-r,  r, -r);
     glEnd();
