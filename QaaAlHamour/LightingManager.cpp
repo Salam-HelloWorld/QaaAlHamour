@@ -16,10 +16,10 @@ static const GLfloat SUN_DIR[4]       = {  0.35f, 0.8f,  0.55f, 0.0f };
 static const GLfloat PINEAPPLE_POS[4] = { -22.0f, 4.0f, -26.0f, 1.0f };
 static const GLfloat SQUID_POS[4]     = { -42.0f, 4.0f, -26.0f, 1.0f };
 static const GLfloat PATRICK_POS[4]   = { -62.0f, 3.0f, -26.0f, 1.0f };
+static const GLfloat RESTAURANT_POS[4] = { 24.0f, 4.2f, -22.5f, 1.0f };
 static const GLfloat HUT_POS[4]       = { -50.0f, 5.0f,  50.0f, 1.0f };
 
 // أماكن مؤقتة: تُعدَّل عندما يحددها العضو الثاني
-static const GLfloat RESTAURANT_POS[4] = { 50.0f,  8.0f, -50.0f, 1.0f };
 static const GLfloat HARBOR_POS[4]     = { 30.0f, 15.0f,  30.0f, 1.0f };
 static const GLfloat HARBOR_DIR[3]     = { 15.0f, -15.0f, 15.0f };
 static const GLfloat ROCKET_POS[4]     = { 60.0f, 18.0f,  60.0f, 1.0f };
@@ -29,7 +29,7 @@ LightingManager::LightingManager() {
     spotlightsOn = true;
     lampsOn = true;
     lKeyWasPressed = false;
-    kKeyWasPressed = false;
+    nKeyWasPressed = false;
 }
 
 // الألوان والإعدادات الثابتة: مرة واحدة
@@ -95,14 +95,14 @@ void LightingManager::update(float dt, const bool keys[256]) {
         lKeyWasPressed = false;
     }
 
-    // تشغيل وإطفاء اللمبات بزر K
-    if (keys['K']) {
-        if (!kKeyWasPressed) {
+    // تشغيل وإطفاء اللمبات بزر N
+    if (keys['N']) {
+        if (!nKeyWasPressed) {
             lampsOn = !lampsOn;
-            kKeyWasPressed = true;
+            nKeyWasPressed = true;
         }
     } else {
-        kKeyWasPressed = false;
+        nKeyWasPressed = false;
     }
 }
 
@@ -133,6 +133,10 @@ void LightingManager::applyLights() {
     setLight(LIGHT_SQUID,      lampsOn);
     setLight(LIGHT_PATRICK,    lampsOn);
     setLight(LIGHT_HUT,        lampsOn);
+
+    // نلغي لمعان المواد الباقي من الفريم السابق حتى لا يلمع الرمل
+    GLfloat noSpecular[4] = { 0.0f, 0.0f, 0.0f, 1.0f };
+    glMaterialfv(GL_FRONT_AND_BACK, GL_SPECULAR, noSpecular);
 
     // خلفية البحر مرسومة بلا normal، فنعطيها واحداً ثابتاً ليبقى لونها متساوياً
     glNormal3f(0.0f, 1.0f, 0.0f);
