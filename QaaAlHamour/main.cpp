@@ -226,7 +226,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             lighting.update(dt, keys);
 
             ///
-            bool launchActive = false; // بدّليها بالمتغير الحقيقي للإطلاق من RocketLauncher إذا متوفر
+           bool launchActive = rocket.isLaunching(); // بدّليها بالمتغير الحقيقي للإطلاق من RocketLauncher إذا متوفر
             audio.update(cam.getX(), cam.getY(), cam.getZ(), launchActive);
             ///
 
