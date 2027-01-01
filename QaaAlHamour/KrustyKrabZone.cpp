@@ -794,7 +794,8 @@ void KrustyKrabZone::update(float dt, const bool keys[256]) {
     if (kDown && !kWasDown) mainDoorOpen = !mainDoorOpen;
     kWasDown = kDown;
 
-    bool mDown = keys['M'] || keys['m'];
+        bool mDown = keys['U'] || keys['u'];
+
     if (mDown && !mWasDown) kitchenDoorOpen = !kitchenDoorOpen;
     mWasDown = mDown;
 

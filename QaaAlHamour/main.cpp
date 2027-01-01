@@ -116,6 +116,11 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
             PostQuitMessage(0);
             return 0;
         case WM_KEYDOWN:
+            ///
+            if (wParam == 'M' && !keys['M']) {
+                audio.toggleMute();
+            }
+            ///
             keys[wParam] = true;
             return 0;
         case WM_KEYUP:
@@ -123,6 +128,9 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
             return 0;
         case WM_SIZE:
             ReSizeGLScene(LOWORD(lParam), HIWORD(lParam));
+            ///
+            break;
+            ///
 			case WM_MOUSEMOVE:
             mouseX = (int)(short)LOWORD(lParam);
             mouseY = (int)(short)HIWORD(lParam);
@@ -217,11 +225,19 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             marineActors.update(dt);
             lighting.update(dt, keys);
 
+            ///
+            bool launchActive = false; // بدّليها بالمتغير الحقيقي للإطلاق من RocketLauncher إذا متوفر
+            audio.update(cam.getX(), cam.getY(), cam.getZ(), launchActive);
+            ///
+
             DrawGLScene();
             SwapBuffers(hDC);
         }
     }
 
+    ///
+    audio.shutdown();
+    ///
     wglMakeCurrent(NULL, NULL);
     wglDeleteContext(hRC);
     ReleaseDC(hWnd, hDC);
