@@ -67,17 +67,17 @@ void CameraCollision::handleMouse(int mouseX, int mouseY, bool isClicked, bool i
     lastMouseY = mouseY;
 
     if (mode == CAM_FREE_ROAM) {
-        // السحب بالزر الأيسر: الالتفات حول المشهد
+        // السحب بالزر الأيسر: الالتفات حول المشهد (حساسية أخف)
         if (isClicked) {
-            yaw   += dx * 0.25f;
-            pitch -= dy * 0.25f;
+            yaw   += dx * 0.14f;
+            pitch -= dy * 0.14f;
             if (pitch > 80.0f)  pitch = 80.0f;
             if (pitch < -80.0f) pitch = -80.0f;
         }
-        // السحب بالزر الأيمن للأعلى/الأسفل: التقدم والتراجع
+        // السحب بالزر الأيمن للأعلى/الأسفل: التقدم والتراجع (أخف)
         if (isRClicked) {
             float radYaw = yaw * DEG2RAD;
-            float step = -dy * 0.12f;
+            float step = -dy * 0.06f;
             float moveX = cosf(radYaw) * step;
             float moveZ = sinf(radYaw) * step;
             if (!checkCollision(posX + moveX, posY, posZ)) posX += moveX;
@@ -87,14 +87,14 @@ void CameraCollision::handleMouse(int mouseX, int mouseY, bool isClicked, bool i
     else if (mode == CAM_ORBIT) {
         // السحب بالزر الأيسر: الدوران حول المدينة وتغيير الارتفاع
         if (isClicked) {
-            orbitAngle  += dx * 0.35f;
-            orbitHeight -= dy * 0.15f;
+            orbitAngle  += dx * 0.20f;
+            orbitHeight -= dy * 0.10f;
             if (orbitHeight < 3.0f)  orbitHeight = 3.0f;
             if (orbitHeight > 85.0f) orbitHeight = 85.0f;
         }
         // السحب بالزر الأيمن: تقريب وتبعيد الكاميرا
         if (isRClicked) {
-            orbitRadius += dy * 0.25f;
+            orbitRadius += dy * 0.16f;
             if (orbitRadius < 10.0f)  orbitRadius = 10.0f;
             if (orbitRadius > 120.0f) orbitRadius = 120.0f;
         }
@@ -102,7 +102,7 @@ void CameraCollision::handleMouse(int mouseX, int mouseY, bool isClicked, bool i
     else if (mode == CAM_DRIVER) {
         // السحب بالزر الأيسر: توجيه المقود يمين ويسار
         if (isClicked) {
-            yaw += dx * 0.25f;
+            yaw += dx * 0.14f;
         }
     }
 }
@@ -111,13 +111,13 @@ void CameraCollision::handleMouseWheel(int delta) {
     float steps = (float)delta / 120.0f; // كل نقرة بعجلة الماوس تساوي 120
 
     if (mode == CAM_ORBIT) {
-        orbitRadius -= steps * 3.5f;
+        orbitRadius -= steps * 2.2f;
         if (orbitRadius < 10.0f)  orbitRadius = 10.0f;
         if (orbitRadius > 120.0f) orbitRadius = 120.0f;
     } else {
         float radYaw = yaw * DEG2RAD;
-        float moveX = cosf(radYaw) * steps * 2.5f;
-        float moveZ = sinf(radYaw) * steps * 2.5f;
+        float moveX = cosf(radYaw) * steps * 1.4f;
+        float moveZ = sinf(radYaw) * steps * 1.4f;
         if (!checkCollision(posX + moveX, posY, posZ)) posX += moveX;
         if (!checkCollision(posX, posY, posZ + moveZ)) posZ += moveZ;
     }
@@ -133,8 +133,8 @@ void CameraCollision::update(const bool keys[256], float dt) {
         pitch = 0.0f;
     }
 
-    float moveSpeed = 18.0f * dt;
-    float rotSpeed  = 75.0f * dt;
+    float moveSpeed = 8.0f  * dt; // كانت 18.0f
+    float rotSpeed  = 42.0f * dt; // كانت 75.0f
 
     if (mode == CAM_FREE_ROAM) {
         // الالتفات بالأسهم بالإضافة للماوس
@@ -167,12 +167,12 @@ void CameraCollision::update(const bool keys[256], float dt) {
         if (!checkCollision(posX, posY, posZ + dz)) posZ += dz;
     }
     else if (mode == CAM_ORBIT) {
-        if (keys[VK_LEFT]  || keys['A']) orbitAngle -= 45.0f * dt;
-        if (keys[VK_RIGHT] || keys['D']) orbitAngle += 45.0f * dt;
-        if (keys['W'] || keys[VK_UP])    orbitRadius -= 20.0f * dt;
-        if (keys['S'] || keys[VK_DOWN])  orbitRadius += 20.0f * dt;
-        if (keys['E']) orbitHeight += 15.0f * dt;
-        if (keys['Q']) orbitHeight -= 15.0f * dt;
+        if (keys[VK_LEFT]  || keys['A']) orbitAngle -= 28.0f * dt;
+        if (keys[VK_RIGHT] || keys['D']) orbitAngle += 28.0f * dt;
+        if (keys['W'] || keys[VK_UP])    orbitRadius -= 12.0f * dt;
+        if (keys['S'] || keys[VK_DOWN])  orbitRadius += 12.0f * dt;
+        if (keys['E']) orbitHeight += 9.0f * dt;
+        if (keys['Q']) orbitHeight -= 9.0f * dt;
 
         if (orbitRadius < 10.0f)  orbitRadius = 10.0f;
         if (orbitRadius > 120.0f) orbitRadius = 120.0f;
@@ -187,15 +187,15 @@ void CameraCollision::update(const bool keys[256], float dt) {
     else if (mode == CAM_DRIVER) {
         // التوجيه بـ A/D أو الأسهم، والقيادة بـ W/S
         if (keys['A'] || keys[VK_LEFT])  yaw -= rotSpeed;
-        if (keys['D'] || keys[VK_RIGHT]) yaw += rotSpeed;
+       if (keys['D'] || keys[VK_RIGHT]) yaw += rotSpeed;
 
         float radYaw = yaw * DEG2RAD;
         float forwardX = cosf(radYaw);
         float forwardZ = sinf(radYaw);
 
         float dx = 0.0f, dz = 0.0f;
-        if (keys['W'] || keys[VK_UP])   { dx += forwardX * moveSpeed * 1.3f; dz += forwardZ * moveSpeed * 1.3f; }
-        if (keys['S'] || keys[VK_DOWN]) { dx -= forwardX * moveSpeed * 0.8f; dz -= forwardZ * moveSpeed * 0.8f; }
+        if (keys['W'] || keys[VK_UP])   { dx += forwardX * moveSpeed * 1.2f; dz += forwardZ * moveSpeed * 1.2f; }
+        if (keys['S'] || keys[VK_DOWN]) { dx -= forwardX * moveSpeed * 0.75f; dz -= forwardZ * moveSpeed * 0.75f; }
 
         if (!checkCollision(posX + dx, posY, posZ)) posX += dx;
         if (!checkCollision(posX, posY, posZ + dz)) posZ += dz;
