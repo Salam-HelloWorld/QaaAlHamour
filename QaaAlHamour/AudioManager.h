@@ -17,8 +17,8 @@ private:
         Launch
     };
 
-    bool m_muted = false;
-    Mode m_currentMode = Mode::None;
+    bool m_muted ;
+    Mode m_currentMode ;
 
     void playMode(Mode mode);
 };

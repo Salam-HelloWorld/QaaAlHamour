@@ -9,16 +9,16 @@ public:
     void draw();
 
 private:
-    GLuint m_bridgeList = 0;
-    GLuint m_archesList = 0;
-    GLuint m_floraList = 0;
-    bool   m_listsReady = false;
+    GLuint m_bridgeList ;
+    GLuint m_archesList ;
+    GLuint m_floraList ;
+    bool   m_listsReady ;
 
-    GLuint m_texWood = 0;
-    GLuint m_texRoof = 0;
-    GLuint m_texRock = 0;
-    GLuint m_texCoral = 0;
-    bool   m_texturesReady = false;
+    GLuint m_texWood ;
+    GLuint m_texRoof ;
+    GLuint m_texRock ;
+    GLuint m_texCoral ;
+    bool   m_texturesReady ;
 
     void buildDisplayLists();
     void drawWoodenBridgeGeometry();

@@ -59,19 +59,9 @@ static bool isInsidePineappleWindow(float x, float y, float z, float scale) {
 NeighborhoodBuilder::NeighborhoodBuilder() {
     texManager = NULL;
     quad = NULL;
-
     doorOpen = false;
     oKeyWasPressed = false;
     doorAngle = 0.0f;
-
-    squidDoorOpen = false;
-    iKeyWasPressed = false;
-    squidDoorAngle = 0.0f;
-
-    patrickRockOpen = false;
-    uKeyWasPressed = false;
-    patrickRockAngle = 0.0f;
-
     hasPineappleTex = false;
     hasWoodTex = false;
 }
@@ -102,19 +92,15 @@ void NeighborhoodBuilder::init(TextureManager& texMgr, CameraCollision& cam) {
     cam.addCollider(-28.8f, 0.0f, -20.2f, -23.9f, 15.0f, -18.5f); // الأمامي يسار الباب
     cam.addCollider(-20.1f, 0.0f, -20.2f, -15.2f, 15.0f, -18.5f); // الأمامي يمين الباب
 
-    // 2. جدران منزل شفيق عند (-42, 0, -26) مع ترك فتحة الباب الأمامي للدخول
-    cam.addCollider(-47.5f, 0.0f, -31.5f, -36.5f, 20.0f, -30.2f); // الجدار الخلفي
-    cam.addCollider(-47.5f, 0.0f, -31.2f, -46.2f, 20.0f, -20.8f); // الجدار الأيسر
-    cam.addCollider(-37.8f, 0.0f, -31.2f, -36.5f, 20.0f, -20.8f); // الجدار الأيمن
-    cam.addCollider(-47.2f, 0.0f, -21.6f, -43.7f, 20.0f, -20.2f); // الأمامي يسار الباب
-    cam.addCollider(-40.3f, 0.0f, -21.6f, -36.8f, 20.0f, -20.2f); // الأمامي يمين الباب
+    // 2. تصادم منزل شفيق عند (-42, 0, -26) - مغلق بالكامل
+    cam.addCollider(-47.8f, 0.0f, -31.8f, -36.2f, 20.0f, -20.2f);
 
-    // 3. تصادم خفيف عند مفصلة صخرة بسيط الخلفية (-62, 0, -26)
-    cam.addCollider(-68.2f, 0.0f, -33.0f, -55.8f, 7.0f, -31.5f);
+    // 3. تصادم منزل الصخرة (بسيط) عند (-62, 0, -26) - مغلق بالكامل
+    cam.addCollider(-68.8f, 0.0f, -32.8f, -55.2f, 8.0f, -19.2f);
 }
 
 void NeighborhoodBuilder::update(float dt, const bool keys[256]) {
-    // 1. فتح وإغلاق باب منزل الأناناس بزر O
+    // فتح وإغلاق باب منزل الأناناس بزر O
     if (keys['O']) {
         if (!oKeyWasPressed) {
             doorOpen = !doorOpen;
@@ -131,44 +117,6 @@ void NeighborhoodBuilder::update(float dt, const bool keys[256]) {
     } else if (doorAngle > targetPineapple) {
         doorAngle -= 120.0f * dt;
         if (doorAngle < targetPineapple) doorAngle = targetPineapple;
-    }
-
-    // 2. فتح وإغلاق باب منزل شفيق بزر I
-    if (keys['I']) {
-        if (!iKeyWasPressed) {
-            squidDoorOpen = !squidDoorOpen;
-            iKeyWasPressed = true;
-        }
-    } else {
-        iKeyWasPressed = false;
-    }
-
-    float targetSquid = squidDoorOpen ? 85.0f : 0.0f;
-    if (squidDoorAngle < targetSquid) {
-        squidDoorAngle += 120.0f * dt;
-        if (squidDoorAngle > targetSquid) squidDoorAngle = targetSquid;
-    } else if (squidDoorAngle > targetSquid) {
-        squidDoorAngle -= 120.0f * dt;
-        if (squidDoorAngle < targetSquid) squidDoorAngle = targetSquid;
-    }
-
-    // 3. رفع وإغلاق صخرة منزل بسيط بزر U
-    if (keys['U']) {
-        if (!uKeyWasPressed) {
-            patrickRockOpen = !patrickRockOpen;
-            uKeyWasPressed = true;
-        }
-    } else {
-        uKeyWasPressed = false;
-    }
-
-    float targetRock = patrickRockOpen ? 68.0f : 0.0f;
-    if (patrickRockAngle < targetRock) {
-        patrickRockAngle += 95.0f * dt;
-        if (patrickRockAngle > targetRock) patrickRockAngle = targetRock;
-    } else if (patrickRockAngle > targetRock) {
-        patrickRockAngle -= 95.0f * dt;
-        if (patrickRockAngle < targetRock) patrickRockAngle = targetRock;
     }
 }
 
@@ -1001,67 +949,33 @@ void NeighborhoodBuilder::drawPineappleBedroom(float cx, float cz, float floorY)
     glPopMatrix();
 }
 
-// ---------------------------------------------------------------------------
-// 2. منزل شفيق (تمثال حجري مفرّغ + باب متحرك بزر I + أثاث داخلي بسيط)
-// ---------------------------------------------------------------------------
-
+// رسم منزل شفيق (تمثال حجري مغلق من الخارج)
 void NeighborhoodBuilder::drawSquidwardHouse(float cx, float cz) {
     glPushMatrix();
     glTranslatef(cx, 0.0f, cz);
+    glDisable(GL_TEXTURE_2D);
 
     float h = 19.5f;
-    float rBot = 5.2f;
-    float rTop = 3.6f;
-    int slices = 36;
-    int stacks = 18;
 
-    glDisable(GL_TEXTURE_2D);
-    for (int j = 0; j < stacks; j++) {
-        float t0 = (float)j / stacks;
-        float t1 = (float)(j + 1) / stacks;
-        float y0 = t0 * h;
-        float y1 = t1 * h;
-        float r0 = rBot + (rTop - rBot) * t0;
-        float r1 = rBot + (rTop - rBot) * t1;
-
-        glBegin(GL_QUADS);
-        for (int i = 0; i < slices; i++) {
-            float a0 = (float)i / slices * 2.0f * PI_N;
-            float a1 = (float)(i + 1) / slices * 2.0f * PI_N;
-            float aMid = 0.5f * (a0 + a1);
-            float yMid = 0.5f * (y0 + y1);
-            float rMid = 0.5f * (r0 + r1);
-
-            if (isInsideDoorArch(cosf(aMid) * rMid, yMid, sinf(aMid) * rMid, 1.75f, 3.0f)) {
-                continue;
-            }
-
-            glColor3f(0.24f, 0.36f, 0.48f);
-            float c0 = cosf(a0), s0 = sinf(a0);
-            float c1 = cosf(a1), s1 = sinf(a1);
-
-            glNormal3f(c0, 0.08f, s0); glVertex3f(c0 * r0, y0, s0 * r0);
-            glNormal3f(c1, 0.08f, s1); glVertex3f(c1 * r0, y0, s1 * r0);
-            glNormal3f(c1, 0.08f, s1); glVertex3f(c1 * r1, y1, s1 * r1);
-            glNormal3f(c0, 0.08f, s0); glVertex3f(c0 * r1, y1, s0 * r1);
-        }
-        glEnd();
-    }
-
-    glColor3f(0.22f, 0.34f, 0.46f);
+    // الجسم الأساسي الحجري
+    glColor3f(0.24f, 0.36f, 0.48f);
     glPushMatrix();
-    glTranslatef(0.0f, h, 0.0f);
     glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluDisk(quad, 0.0f, rTop, 24, 1);
+    gluCylinder(quad, 5.2f, 3.6f, h, 24, 4);
+    glTranslatef(0.0f, 0.0f, h);
+    gluDisk(quad, 0.0f, 3.6f, 24, 1);
     glPopMatrix();
 
+    // الأذنان الجانبيتان
     glColor3f(0.20f, 0.32f, 0.44f);
     drawBox(-4.8f, 9.6f, 0.0f, 1.8f, 5.4f, 2.2f);
     drawBox( 4.8f, 9.6f, 0.0f, 1.8f, 5.4f, 2.2f);
 
+    // الحاجب
     glColor3f(0.26f, 0.40f, 0.52f);
     drawBox(0.0f, 13.8f, 3.9f, 6.8f, 1.6f, 2.2f);
 
+    // الأنف الحجري
     glColor3f(0.28f, 0.42f, 0.54f);
     float topW = 0.85f, botW = 1.65f;
     float yTop = 13.1f, yBot = 6.8f;
@@ -1082,6 +996,7 @@ void NeighborhoodBuilder::drawSquidwardHouse(float cx, float cz) {
     glVertex3f( botW, yBot, zFrontBot); glVertex3f(-botW, yBot, zFrontBot);
     glEnd();
 
+    // العينان (النافذتان الدائريتان)
     for (int side = -1; side <= 1; side += 2) {
         glPushMatrix();
         glTranslatef(side * 2.15f, 11.7f, 3.85f);
@@ -1090,143 +1005,41 @@ void NeighborhoodBuilder::drawSquidwardHouse(float cx, float cz) {
         glPopMatrix();
     }
 
+    // الباب الخشبي المقوّس الثابت
     glPushMatrix();
-    glTranslatef(0.0f, 0.0f, 4.75f);
+    glTranslatef(0.0f, 0.0f, 4.95f);
     glColor3f(0.18f, 0.28f, 0.38f);
-    drawArchedFrame(3.1f, 3.0f, 0.65f, 1.8f);
-
-    glPushMatrix();
-    glTranslatef(-1.55f, 0.0f, 0.65f);
-    glRotatef(-squidDoorAngle, 0.0f, 1.0f, 0.0f);
-    glTranslatef(1.55f, 0.0f, 0.0f);
-
+    drawArchedFrame(3.1f, 3.0f, 0.35f, 0.85f);
     glColor3f(0.58f, 0.42f, 0.22f);
-    drawArchedSolid(3.08f, 2.98f, 0.28f);
+    drawArchedSolid(3.05f, 2.98f, 0.45f);
     glColor3f(0.38f, 0.26f, 0.14f);
-    drawBox(-0.75f, 2.1f, 0.16f, 0.08f, 4.0f, 0.04f);
-    drawBox( 0.00f, 2.2f, 0.16f, 0.08f, 4.3f, 0.04f);
-    drawBox( 0.75f, 2.1f, 0.16f, 0.08f, 4.0f, 0.04f);
+    drawBox(-0.75f, 2.1f, 0.24f, 0.08f, 4.0f, 0.04f);
+    drawBox( 0.00f, 2.2f, 0.24f, 0.08f, 4.3f, 0.04f);
+    drawBox( 0.75f, 2.1f, 0.24f, 0.08f, 4.0f, 0.04f);
     glColor3f(0.84f, 0.72f, 0.30f);
-    glTranslatef(0.95f, 2.1f, 0.24f);
+    glTranslatef(0.95f, 2.1f, 0.32f);
     gluSphere(quad, 0.22f, 12, 12);
-    glPopMatrix();
     glPopMatrix();
 
     glPopMatrix();
 }
 
-void NeighborhoodBuilder::drawSquidwardInterior(float cx, float cz) {
+// رسم منزل الصخرة - بسيط (مغلق من الخارج مع دوّارة الرياح)
+void NeighborhoodBuilder::drawPatrickHouse(float cx, float cz) {
     glPushMatrix();
     glTranslatef(cx, 0.0f, cz);
     glDisable(GL_TEXTURE_2D);
 
-    glColor3f(0.58f, 0.56f, 0.64f);
-    glPushMatrix();
-    glTranslatef(0.0f, 0.08f, 0.0f);
-    glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluDisk(quad, 0.0f, 4.9f, 24, 1);
-    glPopMatrix();
-
-    int slices = 36;
-    glBegin(GL_QUADS);
-    for (int i = 0; i < slices; i++) {
-        float a0 = (float)i / slices * 2.0f * PI_N;
-        float a1 = (float)(i + 1) / slices * 2.0f * PI_N;
-        float aMid = 0.5f * (a0 + a1);
-        if (isInsideDoorArch(cosf(aMid) * 4.8f, 2.0f, sinf(aMid) * 4.8f, 1.75f, 3.0f)) continue;
-
-        glColor3f(0.50f, 0.46f, 0.58f);
-        float r0 = 4.95f, r1 = 4.45f;
-        glNormal3f(-cosf(a0), 0.0f, -sinf(a0)); glVertex3f(cosf(a0) * r0, 0.0f, sinf(a0) * r0);
-        glNormal3f(-cosf(a0), 0.0f, -sinf(a0)); glVertex3f(cosf(a0) * r1, 7.0f, sinf(a0) * r1);
-        glNormal3f(-cosf(a1), 0.0f, -sinf(a1)); glVertex3f(cosf(a1) * r1, 7.0f, sinf(a1) * r1);
-        glNormal3f(-cosf(a1), 0.0f, -sinf(a1)); glVertex3f(cosf(a1) * r0, 0.0f, sinf(a1) * r0);
-    }
-    glEnd();
-
-    glColor3f(0.46f, 0.30f, 0.20f);
-    drawBox(0.0f, 1.15f, -0.5f, 2.2f, 0.16f, 1.4f);
-    drawBox(-0.9f, 0.58f, -1.0f, 0.16f, 1.15f, 0.16f);
-    drawBox( 0.9f, 0.58f, -1.0f, 0.16f, 1.15f, 0.16f);
-    drawBox(-0.9f, 0.58f,  0.0f, 0.16f, 1.15f, 0.16f);
-    drawBox( 0.9f, 0.58f,  0.0f, 0.16f, 1.15f, 0.16f);
-
-    glColor3f(0.40f, 0.64f, 0.68f);
-    glPushMatrix();
-    glTranslatef(0.0f, 1.23f, -0.5f);
-    glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluCylinder(quad, 0.22f, 0.12f, 0.55f, 12, 1);
-    glPopMatrix();
-
-    glPushMatrix();
-    glTranslatef(0.0f, 0.08f, -2.3f);
-    glColor3f(0.56f, 0.34f, 0.38f);
-    drawBox(0.0f, 0.72f, 0.0f,  1.4f, 0.24f, 1.2f);
-    drawBox(0.0f, 1.55f, -0.5f, 1.4f, 1.55f, 0.22f);
-    glColor3f(0.40f, 0.26f, 0.18f);
-    drawBox(-0.55f, 0.36f, -0.45f, 0.14f, 0.72f, 0.14f);
-    drawBox( 0.55f, 0.36f, -0.45f, 0.14f, 0.72f, 0.14f);
-    drawBox(-0.55f, 0.36f,  0.45f, 0.14f, 0.72f, 0.14f);
-    drawBox( 0.55f, 0.36f,  0.45f, 0.14f, 0.72f, 0.14f);
-    glPopMatrix();
-
-    glPushMatrix();
-    glTranslatef(2.6f, 0.08f, -1.6f);
-    glRotatef(-35.0f, 0.0f, 1.0f, 0.0f);
-    glColor3f(0.50f, 0.34f, 0.20f);
-    drawBox(-0.4f, 1.4f, 0.0f, 0.12f, 2.8f, 0.12f);
-    drawBox( 0.4f, 1.4f, 0.0f, 0.12f, 2.8f, 0.12f);
-    drawBox( 0.0f, 1.3f, 0.15f, 1.3f, 0.12f, 0.20f);
-    glColor3f(0.88f, 0.86f, 0.80f);
-    drawBox(0.0f, 2.0f, 0.12f, 1.25f, 1.4f, 0.08f);
-    glColor3f(0.32f, 0.58f, 0.58f);
-    drawBox(0.0f, 2.0f, 0.17f, 0.55f, 0.75f, 0.03f);
-    glPopMatrix();
-
-    glPopMatrix();
-}
-
-// ---------------------------------------------------------------------------
-// 3. منزل الصخرة - بسيط (ترتفع الصخرة للأعلى بزر U لتكشف أثاثه الرملي)
-// ---------------------------------------------------------------------------
-
-void NeighborhoodBuilder::drawPatrickHouse(float cx, float cz) {
-    glPushMatrix();
-    glTranslatef(cx, 0.0f, cz);
-
-    glTranslatef(0.0f, 0.0f, -6.2f);
-    glRotatef(-patrickRockAngle, 1.0f, 0.0f, 0.0f);
-    glTranslatef(0.0f, 0.0f,  6.2f);
-
+    // قبة الصخرة
     glColor3f(0.36f, 0.20f, 0.20f);
-    int slices = 28;
-    int stacks = 12;
-    float R = 6.5f;
-    float H = 5.5f;
-
-    for (int j = 0; j < stacks; j++) {
-        float phi0 = (float)j / stacks * (PI_N * 0.5f);
-        float phi1 = (float)(j + 1) / stacks * (PI_N * 0.5f);
-        float r0 = R * cosf(phi0), y0 = H * sinf(phi0);
-        float r1 = R * cosf(phi1), y1 = H * sinf(phi1);
-
-        glBegin(GL_QUADS);
-        for (int i = 0; i < slices; i++) {
-            float a0 = (float)i / slices * 2.0f * PI_N;
-            float a1 = (float)(i + 1) / slices * 2.0f * PI_N;
-            float c0 = cosf(a0), s0 = sinf(a0);
-            float c1 = cosf(a1), s1 = sinf(a1);
-
-            glNormal3f(c0 * cosf(phi0), sinf(phi0), s0 * cosf(phi0)); glVertex3f(c0 * r0, y0, s0 * r0);
-            glNormal3f(c1 * cosf(phi0), sinf(phi0), s1 * cosf(phi0)); glVertex3f(c1 * r0, y0, s1 * r0);
-            glNormal3f(c1 * cosf(phi1), sinf(phi1), s1 * cosf(phi1)); glVertex3f(c1 * r1, y1, s1 * r1);
-            glNormal3f(c0 * cosf(phi1), sinf(phi1), s0 * cosf(phi1)); glVertex3f(c0 * r1, y1, s0 * r1);
-        }
-        glEnd();
-    }
-
     glPushMatrix();
-    glTranslatef(0.0f, H - 0.15f, 0.0f);
+    glScalef(1.0f, 0.85f, 1.0f);
+    gluSphere(quad, 6.5f, 24, 16);
+    glPopMatrix();
+
+    // دوّارة الرياح العلوية (السهم البحري)
+    glPushMatrix();
+    glTranslatef(0.0f, 5.3f, 0.0f);
     glRotatef(-20.0f, 0.0f, 1.0f, 0.0f);
     glColor3f(0.74f, 0.68f, 0.36f);
 
@@ -1260,74 +1073,19 @@ void NeighborhoodBuilder::drawPatrickHouse(float cx, float cz) {
         glPopMatrix();
     }
     glPopMatrix();
-    glPopMatrix();
 
     glPopMatrix();
-}
-
-void NeighborhoodBuilder::drawPatrickInterior(float cx, float cz) {
-    glPushMatrix();
-    glTranslatef(cx, 0.0f, cz);
-    glDisable(GL_TEXTURE_2D);
-
-    glColor3f(0.74f, 0.65f, 0.44f);
-    glPushMatrix();
-    glTranslatef(0.0f, 0.07f, 0.0f);
-    glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluDisk(quad, 0.0f, 6.1f, 24, 1);
-    glPopMatrix();
-
-    glPushMatrix();
-    glTranslatef(-1.6f, 0.08f, -1.2f);
-    glRotatef(25.0f, 0.0f, 1.0f, 0.0f);
-    glColor3f(0.78f, 0.68f, 0.46f);
-    drawBox(0.0f, 0.55f, 0.0f,  1.9f, 0.9f, 1.6f);
-    drawBox(0.0f, 1.50f, -0.6f, 1.9f, 1.4f, 0.45f);
-    drawBox(-0.85f, 0.95f, 0.0f, 0.4f, 0.95f, 1.5f);
-    drawBox( 0.85f, 0.95f, 0.0f, 0.4f, 0.95f, 1.5f);
-    glPopMatrix();
-
-    glPushMatrix();
-    glTranslatef(1.4f, 0.08f, 1.4f);
-    glRotatef(-155.0f, 0.0f, 1.0f, 0.0f);
-    glColor3f(0.76f, 0.66f, 0.44f);
-    drawBox(0.0f, 0.75f, 0.0f, 1.8f, 1.3f, 1.0f);
-    glColor3f(0.42f, 0.38f, 0.30f);
-    drawBox(0.0f, 0.80f, 0.52f, 1.3f, 0.85f, 0.05f);
-    drawBox(-0.25f, 1.75f, 0.0f, 0.06f, 0.8f, 0.06f);
-    drawBox( 0.25f, 1.75f, 0.0f, 0.06f, 0.8f, 0.06f);
-    glPopMatrix();
-
-    glPushMatrix();
-    glTranslatef(1.2f, 0.08f, -1.8f);
-    glColor3f(0.72f, 0.62f, 0.42f);
-    drawBox(0.0f, 0.55f, 0.0f, 1.1f, 1.1f, 1.1f);
-    glColor3f(0.84f, 0.76f, 0.52f);
-    glTranslatef(0.0f, 1.1f, 0.0f);
-    glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);
-    gluCylinder(quad, 0.12f, 0.10f, 0.5f, 8, 1);
-    glTranslatef(0.0f, 0.0f, 0.45f);
-    gluCylinder(quad, 0.42f, 0.20f, 0.45f, 10, 1);
-    glPopMatrix();
-
     glPopMatrix();
 }
+
 
 void NeighborhoodBuilder::draw() {
     glPushMatrix();
 
     drawWalkways();
-
-    // 1. منزل الأناناس (الخارج + غرفة المعيشة + غرفة النوم + الشباكين المفرّغين)
     drawPineappleHouse(-22.0f, -26.0f);
     drawPineappleInterior(-22.0f, -26.0f);
-
-    // 2. منزل شفيق (الخارج المفرّغ + الباب المتحرك + الداخل)
     drawSquidwardHouse(-42.0f, -26.0f);
-    drawSquidwardInterior(-42.0f, -26.0f);
-
-    // 3. منزل بسيط (الداخل الرملي + الصخرة القابلة للرفع)
-    drawPatrickInterior(-62.0f, -26.0f);
     drawPatrickHouse(-62.0f, -26.0f);
 
     glDisable(GL_TEXTURE_2D);

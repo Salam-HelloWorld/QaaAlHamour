@@ -10,20 +10,10 @@ private:
     TextureManager* texManager; // مؤشر لمدير الإكساءات
     GLUquadric* quad;           // كائن مساعد لرسم الكرات والأسطوانات
 
-    // متغيرات التحكم بباب منزل الأناناس (زر O)
+    // متغيرات التحكم بباب منزل الأناناس فقط (زر O)
     bool doorOpen;
     bool oKeyWasPressed;
     float doorAngle;
-
-    // متغيرات التحكم بباب منزل شفيق (زر I)
-    bool squidDoorOpen;
-    bool iKeyWasPressed;
-    float squidDoorAngle;
-
-    // متغيرات التحكم برفع صخرة منزل بسيط (زر U)
-    bool patrickRockOpen;
-    bool uKeyWasPressed;
-    float patrickRockAngle;
 
     // التحقق من وجود صور الإكساء
     bool hasPineappleTex;
@@ -37,14 +27,12 @@ private:
     void drawPorthole(float radius, float depth);
     void drawWalkways();
 
-    // دوال بناء المنازل الثلاثة وتفاصيلها الداخلية
+    // دوال بناء المنازل الثلاثة (التفاصيل الداخلية للأناناس فقط)
     void drawPineappleHouse(float cx, float cz);
     void drawPineappleInterior(float cx, float cz);
     void drawPineappleBedroom(float cx, float cz, float floorY);
     void drawSquidwardHouse(float cx, float cz);
-    void drawSquidwardInterior(float cx, float cz);
     void drawPatrickHouse(float cx, float cz);
-    void drawPatrickInterior(float cx, float cz);
 
 public:
     NeighborhoodBuilder();
