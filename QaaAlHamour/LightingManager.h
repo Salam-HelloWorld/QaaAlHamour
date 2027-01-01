@@ -8,7 +8,7 @@ private:
     bool spotlightsOn;
     bool lampsOn;        // لمبات البيوت والكوخ والمطعم
     bool lKeyWasPressed; // حتى تُحسب الضغطة مرة واحدة
-    bool kKeyWasPressed;
+    bool nKeyWasPressed;
 
     void setupSun();
     void setLight(GLenum light, bool on);

@@ -35,7 +35,22 @@ void MarineActors::init(TextureManager& texMgr) {
         { -88.0f,  9.0f, 55.0f, 3.0f, 1.1f, 4.0f },
         { -74.0f, 11.0f, 62.0f, 2.0f, 1.4f, 5.0f },
         { -64.0f,  8.0f, 72.0f, 2.5f, 1.3f, 0.5f },
-        { -84.0f, 10.0f, 77.0f, 3.0f, 1.0f, 1.5f }
+        { -84.0f, 10.0f, 77.0f, 3.0f, 1.0f, 1.5f },
+
+        // ربع البيوت
+        { -10.0f, 13.0f, -50.0f, 2.0f, 1.2f, 0.8f },
+        { -58.0f, 15.0f, -50.0f, 2.5f, 1.0f, 2.2f },
+        { -80.0f,  9.0f, -30.0f, 2.0f, 1.4f, 3.6f },
+
+        // ربع المطعم
+        {  48.0f, 10.0f, -12.0f, 2.0f, 1.3f, 1.4f },
+        {  45.0f, 12.0f, -45.0f, 2.5f, 1.1f, 2.8f },
+        {   8.0f, 10.0f, -62.0f, 2.0f, 1.5f, 4.4f },
+
+        // ربع الميناء
+        {  15.0f, 12.0f,  35.0f, 2.0f, 1.2f, 0.3f },
+        {  75.0f, 11.0f,  40.0f, 2.5f, 1.0f, 1.9f },
+        {  20.0f, 10.0f,  80.0f, 2.0f, 1.4f, 5.2f }
     };
     const int count = sizeof(list) / sizeof(list[0]);
     for (int i = 0; i < count; i++) {
@@ -48,10 +63,24 @@ void MarineActors::init(TextureManager& texMgr) {
     addFishGroup(-30.0f,  7.0f, 75.0f, 12.0f,  0.5f, 0.95f, 0.85f, 0.25f); // خلف الكوخ
     addFishGroup(-50.0f, 10.0f, 50.0f,  9.0f, -0.7f, 0.35f, 0.80f, 0.55f); // فوق الكوخ
 
+    // باقي الأرباع
+    addFishGroup(-42.0f,  8.0f, -55.0f, 10.0f,  0.5f, 0.90f, 0.40f, 0.45f); // خلف البيوت
+    addFishGroup( 24.0f, 16.0f, -25.0f,  9.0f, -0.6f, 0.40f, 0.65f, 0.95f); // فوق المطعم
+    addFishGroup( 62.0f,  7.0f, -58.0f, 10.0f,  0.6f, 1.00f, 0.55f, 0.15f); // خلف المطعم
+    addFishGroup( 40.0f, 14.0f,  60.0f, 10.0f,  0.5f, 0.70f, 0.50f, 0.95f); // ربع الميناء
+
     bubbles.clear();
     addBubbleSource(-75.0f, 50.0f); // بين القناديل
     addBubbleSource(-35.0f, 45.0f); // جنب الكوخ
     addBubbleSource(-60.0f, 85.0f); // خلف الكوخ
+
+    // باقي الأرباع
+    addBubbleSource(-10.0f, -45.0f); // جنب الأناناس
+    addBubbleSource(-75.0f, -45.0f); // خلف بيت بسيط
+    addBubbleSource( 45.0f, -20.0f); // جنب المطعم
+    addBubbleSource( 10.0f, -50.0f); // خلف المطعم
+    addBubbleSource( 20.0f,  60.0f); // ربع الميناء
+    addBubbleSource( 65.0f,  25.0f); // ربع الميناء
 }
 
 void MarineActors::update(float dt) {
