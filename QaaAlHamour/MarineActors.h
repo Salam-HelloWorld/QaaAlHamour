@@ -51,6 +51,7 @@ private:
 
     void addBubbleSource(float x, float z);
     void drawBubbles();
+    void drawCurtain();
 
 public:
     MarineActors();

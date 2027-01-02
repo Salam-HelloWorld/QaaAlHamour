@@ -1,4 +1,5 @@
 ﻿#include "MarineActors.h"
+#include "SimpleModel3DS.h"
 #include <cmath>
 #include <cstdlib>
 
@@ -8,6 +9,88 @@ static const float BUBBLE_TOP = 25.0f; // عند هذا الارتفاع ترج�
 // رقم عشوائي بين lo و hi
 static float randomRange(float lo, float hi) {
     return lo + (hi - lo) * (float)rand() / (float)RAND_MAX;
+}
+
+// ------------------------- موديل جاهز من ملف 3ds -------------------------
+static SimpleModel3DS readyModel;
+static const char* READY_MODEL_FILE = "assets/models/Spongebob.3ds"; // اسم الملف
+
+extern bool keys[256];            // معرّفة في main.cpp
+
+static float modelHeight  = 4.0f;  // الحجم  (X أكبر، Z أصغر)
+static float modelFacing  = 0.0f;  // الاتجاه (T يلفه 90 درجة)
+static bool  modelWalking = true;  // الحركة  (G تشغيل وإيقاف)
+static float modelAngle   = 0.0f;  // مكانه على الدائرة
+static float modelTime    = 0.0f;  // وقت المشي، لحركة النط
+
+static void updateReadyModel(float dt) {
+    static bool gWasDown = false, tWasDown = false;
+
+    if (keys['X']) modelHeight += 3.0f * dt;
+    if (keys['Z']) modelHeight -= 3.0f * dt;
+    if (modelHeight < 0.5f)  modelHeight = 0.5f;
+    if (modelHeight > 15.0f) modelHeight = 15.0f;
+
+    if (keys['T'] && !tWasDown) modelFacing += 90.0f;
+    tWasDown = keys['T'];
+
+    if (keys['G'] && !gWasDown) modelWalking = !modelWalking;
+    gWasDown = keys['G'];
+
+    if (modelWalking) {
+        modelAngle += 0.5f * dt;   // سرعة المشي
+        modelTime  += dt;
+    }
+}
+
+static void drawReadyModel() {
+    // يمشي على دائرة قدام الكوخ، وينط قليلاً
+    float x = -35.0f + 4.0f * cosf(modelAngle);
+    float z =  28.0f + 4.0f * sinf(modelAngle);
+    float y =  0.10f + 0.3f * fabsf(sinf(modelTime * 5.0f));
+
+    glPushMatrix();
+    glTranslatef(x, y, z);
+    glRotatef(-modelAngle * 180.0f / PI_MA + modelFacing, 0.0f, 1.0f, 0.0f);
+    readyModel.drawWithHeight(modelHeight);
+    glPopMatrix();
+}
+
+// ------------------------- ستارة الكوخ -------------------------
+
+// قماش قصير معلق فوق باب الكوخ: ثابت من فوق ويتمايل من تحت
+static void drawHutCurtain(float time) {
+    const float left = -45.5f, width = 3.0f; // عرض الباب
+    const float top = 3.98f, length = 1.15f;
+    const int cols = 24, rows = 6;
+
+    float angle = 10.0f * sinf(time * 1.6f);  // تمايل الستارة كلها
+
+    glPushMatrix();
+    glTranslatef(left, top, 40.72f);          // المحور عند أعلى الستارة
+    glRotatef(angle, 1.0f, 0.0f, 0.0f);
+
+    for (int i = 0; i < rows; i++) {
+        glBegin(GL_QUAD_STRIP);
+        for (int j = 0; j <= cols; j++) {
+            float u = (float)j / cols;
+            // خطوط مرجانية وكريمية، كل 3 خطوات لون
+            if ((j / 3) % 2 == 0) glColor3f(0.90f, 0.42f, 0.36f);
+            else                  glColor3f(0.98f, 0.90f, 0.74f);
+
+            for (int k = 0; k <= 1; k++) {
+                float t = (float)(i + k) / rows; // 0 فوق، 1 تحت
+                float fold = u * 8.0f * PI_MA;
+                float wave = 0.07f * (0.4f + 0.6f * t) * sinf(fold + time * 2.0f * t);
+                float hem = 0.12f * t * fabsf(sinf(u * 4.0f * PI_MA)); // حافة مموجة
+
+                glNormal3f(0.5f * cosf(fold), 0.0f, -1.0f);
+                glVertex3f(u * width, -t * length - hem, wave);
+            }
+        }
+        glEnd();
+    }
+    glPopMatrix();
 }
 
 MarineActors::MarineActors() {
@@ -24,6 +107,7 @@ MarineActors::~MarineActors() {
 
 void MarineActors::init(TextureManager& texMgr) {
     if (quad == NULL) quad = gluNewQuadric();
+    readyModel.load(READY_MODEL_FILE);
     jellyfish.clear();
 
     // x, baseY, z, amplitude, speed, phase
@@ -31,7 +115,7 @@ void MarineActors::init(TextureManager& texMgr) {
         { -85.0f,  8.0f, 25.0f, 2.0f, 1.5f, 0.0f },
         { -70.0f, 10.0f, 30.0f, 2.5f, 1.2f, 1.0f },
         { -80.0f, 12.0f, 42.0f, 2.0f, 1.0f, 2.0f },
-        { -65.0f,  7.0f, 48.0f, 2.0f, 1.6f, 3.0f },
+        { -69.0f,  7.5f, 51.0f, 2.0f, 1.6f, 3.0f },
         { -88.0f,  9.0f, 55.0f, 3.0f, 1.1f, 4.0f },
         { -74.0f, 11.0f, 62.0f, 2.0f, 1.4f, 5.0f },
         { -64.0f,  8.0f, 72.0f, 2.5f, 1.3f, 0.5f },
@@ -61,17 +145,17 @@ void MarineActors::init(TextureManager& texMgr) {
     //            centerX    y   centerZ radius speed   اللون
     addFishGroup(-30.0f,  5.0f, 25.0f, 10.0f,  0.6f, 1.00f, 0.55f, 0.15f); // قدام الكوخ
     addFishGroup(-30.0f,  7.0f, 75.0f, 12.0f,  0.5f, 0.95f, 0.85f, 0.25f); // خلف الكوخ
-    addFishGroup(-50.0f, 10.0f, 50.0f,  9.0f, -0.7f, 0.35f, 0.80f, 0.55f); // فوق الكوخ
+    addFishGroup(-44.0f, 11.5f, 46.0f,  9.0f, -0.7f, 0.35f, 0.80f, 0.55f); // فوق الكوخ
 
     // باقي الأرباع
     addFishGroup(-42.0f,  8.0f, -55.0f, 10.0f,  0.5f, 0.90f, 0.40f, 0.45f); // خلف البيوت
     addFishGroup( 24.0f, 16.0f, -25.0f,  9.0f, -0.6f, 0.40f, 0.65f, 0.95f); // فوق المطعم
     addFishGroup( 62.0f,  7.0f, -58.0f, 10.0f,  0.6f, 1.00f, 0.55f, 0.15f); // خلف المطعم
-    addFishGroup( 40.0f, 14.0f,  60.0f, 10.0f,  0.5f, 0.70f, 0.50f, 0.95f); // ربع الميناء
+    addFishGroup( 28.0f, 13.0f,  66.0f, 10.0f,  0.5f, 0.70f, 0.50f, 0.95f); // ربع الميناء
 
     bubbles.clear();
     addBubbleSource(-75.0f, 50.0f); // بين القناديل
-    addBubbleSource(-35.0f, 45.0f); // جنب الكوخ
+    addBubbleSource(-33.0f, 43.0f); // جنب الكوخ
     addBubbleSource(-60.0f, 85.0f); // خلف الكوخ
 
     // باقي الأرباع
@@ -80,11 +164,12 @@ void MarineActors::init(TextureManager& texMgr) {
     addBubbleSource( 45.0f, -20.0f); // جنب المطعم
     addBubbleSource( 10.0f, -50.0f); // خلف المطعم
     addBubbleSource( 20.0f,  60.0f); // ربع الميناء
-    addBubbleSource( 65.0f,  25.0f); // ربع الميناء
+    addBubbleSource( 72.0f,  45.0f); // ربع الميناء
 }
 
 void MarineActors::update(float dt) {
     time += dt; // dt بالثواني، فالسرعة نفسها على كل الأجهزة
+    updateReadyModel(dt);
 
     for (size_t i = 0; i < fish.size(); i++) {
         fish[i].angle += fish[i].speed * dt;
@@ -110,6 +195,9 @@ void MarineActors::draw() {
     for (size_t i = 0; i < fish.size(); i++) {
         drawFish(fish[i]);
     }
+
+    drawHutCurtain(time);
+    drawReadyModel();
 
     drawBubbles(); // آخر شيء لأنها شفافة
 

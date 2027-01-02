@@ -86,6 +86,7 @@
     <ClCompile Include="MarineActors.cpp" />
     <ClCompile Include="NeighborhoodBuilder.cpp" />
     <ClCompile Include="RocketLauncher.cpp" />
+    <ClCompile Include="SimpleModel3DS.cpp" />
     <ClCompile Include="TerrainAndWater.cpp" />
     <ClCompile Include="TextureManager.cpp" />
   </ItemGroup>
@@ -99,6 +100,7 @@
     <ClInclude Include="MarineActors.h" />
     <ClInclude Include="NeighborhoodBuilder.h" />
     <ClInclude Include="RocketLauncher.h" />
+    <ClInclude Include="SimpleModel3DS.h" />
     <ClInclude Include="TerrainAndWater.h" />
     <ClInclude Include="TextureManager.h" />
   </ItemGroup>

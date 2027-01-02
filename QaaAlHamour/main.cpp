@@ -108,6 +108,21 @@ terrain.draw(cam.getX(), cam.getY(), cam.getZ());
     rocket.draw();
     jellyfishFields.draw();
     marineActors.draw();
+
+    // الظلال (العضو الثالث): رسم ثانٍ للمباني "مكبوسة" على الأرض
+    if (lighting.beginShadows(0.12f, 0.30f)) {
+        neighborhood.draw();
+        krustyKrab.draw();
+        rocket.draw();
+        jellyfishFields.draw();
+        marineActors.draw();
+        lighting.endShadows();
+    }
+    // الميناء لحاله، لأن ظله يقع على سطح الماء
+    if (lighting.beginShadows(1.02f, 1.35f)) {
+        harbor.draw();
+        lighting.endShadows();
+    }
 }
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
