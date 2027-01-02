@@ -2,6 +2,7 @@
 #include <windows.h>
 #include <GL/gl.h>
 #include <GL/glu.h>
+#include <vector>
 
 class RocketLauncher
 {
@@ -34,6 +35,10 @@ public:
 private:
     void drawRoom();
     void drawGlass();
+    void drawBubbles();
+    void load3DS(const char* path);
+    void drawModel(float size);
+    std::vector<float> tris;   // —ƒÊ” „À·À«  «·„ÊœÌ·
     void checkDoor();
     void drawTower();
     void drawRocket();

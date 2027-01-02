@@ -1,5 +1,7 @@
 #include "RocketLauncher.h"
 #include <math.h>
+#include <stdio.h>
+#include <string.h>
 
 static const float CENTER_X   = 48.0f;
 static const float CENTER_Z   = 48.0f;
@@ -30,6 +32,7 @@ RocketLauncher::RocketLauncher()
     gluQuadricNormals(quad, GLU_SMOOTH);
     door = 0.0f;
     nearDoor = false;
+    load3DS("assets/models/rocket.3DS");
     reset();
 }
 
@@ -149,6 +152,12 @@ void RocketLauncher::drawRoom()
     box(-0.5f, 0.9f, 1.8f, 0.5f, 2.0f, 2.0f);
     box(-0.1f, 0.0f, 2.1f, 0.1f, 0.7f, 2.3f);
 
+    glColor3f(0.85f, 0.85f, 0.9f);                 // „Ã”„ ’«—ÊŒ „‰ „·› 3ds
+    glPushMatrix();
+    glTranslatef(-2.4f, 1.5f, 3.9f);
+    drawModel(1.2f);
+    glPopMatrix();
+
     glDisable(GL_LIGHTING);                        // «·‘«‘«  Ê«·√“—«— „÷ÊÌ…
     for (int i = 0; i < 3; ++i) {
         float x = -2.6f + i * 1.9f;
@@ -167,6 +176,110 @@ void RocketLauncher::drawRoom()
     glEnable(GL_LIGHTING);
 }
 
+// ﬁ«—∆ 3ds »”Ìÿ: —ƒÊ” Ê√ÊÃÂ ›ﬁÿ
+void RocketLauncher::load3DS(const char* path)
+{
+    FILE* f = fopen(path, "rb");
+    if (!f) return;
+
+    std::vector<float> verts;
+    unsigned short id;
+    unsigned int len;
+
+    while (fread(&id, 2, 1, f) == 1 && fread(&len, 4, 1, f) == 1) {
+        if (id == 0x4D4D || id == 0x3D3D || id == 0x4100) continue;  // Õ«ÊÌ« 
+        if (id == 0x4000) {                                          // «”„ «·Ã”„
+            while (fgetc(f) > 0) {}
+            continue;
+        }
+        if (id == 0x4110) {                                          // «·—ƒÊ”
+            unsigned short n = 0;
+            fread(&n, 2, 1, f);
+            verts.assign(n * 3, 0.0f);
+            if (n) fread(&verts[0], 4, n * 3, f);
+        } else if (id == 0x4120) {                                   // «·√ÊÃÂ
+            long end = ftell(f) - 6 + (long)len;
+            unsigned short n = 0;
+            fread(&n, 2, 1, f);
+            for (int i = 0; i < n; ++i) {
+                unsigned short v[4];
+                if (fread(v, 2, 4, f) != 4) break;
+                for (int k = 0; k < 3; ++k) {
+                    if (v[k] * 3u + 2 >= verts.size()) continue;
+                    for (int a = 0; a < 3; ++a) tris.push_back(verts[v[k] * 3 + a]);
+                }
+            }
+            fseek(f, end, SEEK_SET);
+        } else {
+            if (len < 6) break;
+            fseek(f, len - 6, SEEK_CUR);
+        }
+    }
+    fclose(f);
+}
+
+// Ì—”„ «·„ÊœÌ· Ê«ﬁ›« ⁄·Ï «·√’· »«·«— ›«⁄ «·„ÿ·Ê»
+void RocketLauncher::drawModel(float size)
+{
+    if (tris.size() < 9) return;
+    float lo[3], hi[3];
+    for (int a = 0; a < 3; ++a) lo[a] = hi[a] = tris[a];
+    for (size_t i = 0; i < tris.size(); ++i) {
+        int a = (int)(i % 3);
+        if (tris[i] < lo[a]) lo[a] = tris[i];
+        if (tris[i] > hi[a]) hi[a] = tris[i];
+    }
+    float big = hi[0] - lo[0];
+    for (int a = 1; a < 3; ++a) if (hi[a] - lo[a] > big) big = hi[a] - lo[a];
+    if (big <= 0.0f) return;
+
+    glPushMatrix();
+    glPushAttrib(GL_ENABLE_BIT);
+    glEnable(GL_NORMALIZE);
+    float s = size / big;
+    glScalef(s, s, s);
+    glRotatef(-90.0f, 1.0f, 0.0f, 0.0f);   // Z ··√⁄·Ï »„·›«  3ds
+    glTranslatef(-(lo[0] + hi[0]) * 0.5f, -(lo[1] + hi[1]) * 0.5f, -lo[2]);
+    glBegin(GL_TRIANGLES);
+    for (size_t i = 0; i + 8 < tris.size(); i += 9) {
+        const float* p = &tris[i];
+        float ux = p[3]-p[0], uy = p[4]-p[1], uz = p[5]-p[2];
+        float vx = p[6]-p[0], vy = p[7]-p[1], vz = p[8]-p[2];
+        glNormal3f(uy*vz - uz*vy, uz*vx - ux*vz, ux*vy - uy*vx);
+        glVertex3fv(p);
+        glVertex3fv(p + 3);
+        glVertex3fv(p + 6);
+    }
+    glEnd();
+    glPopAttrib();
+    glPopMatrix();
+}
+
+void RocketLauncher::drawBubbles()
+{
+    glPushAttrib(GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDepthMask(GL_FALSE);
+    glDisable(GL_LIGHTING);
+
+    for (int i = 0; i < 40; ++i) {
+        float p = fmodf(time * 1.2f + i / 40.0f, 1.0f);
+        float r = 0.3f + p * 1.5f;
+        float y = BASE_Y + height - 1.0f - p * 4.0f;
+        if (y < 5.5f) y = 5.5f;
+        glPushMatrix();
+        glTranslatef(offsetX + r * cosf(i * 2.4f), y, r * sinf(i * 2.4f));
+        glColor4f(0.9f, 1.0f, 1.0f, 0.9f * (1.0f - p));
+        gluSphere(quad, 0.25f + 0.35f * p, 10, 10);
+        glPopMatrix();
+    }
+
+    glDisable(GL_BLEND);
+    glPopAttrib();
+}
+
+
 void RocketLauncher::drawGlass()
 {
     glPushAttrib(GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -177,6 +290,7 @@ void RocketLauncher::drawGlass()
     box(4.8f, 1.5f, -2.0f, 4.9f, 3.5f, 2.0f);
     glDisable(GL_BLEND);
     glPopAttrib();
+
 }
 
 void RocketLauncher::drawTower()
@@ -252,7 +366,7 @@ void RocketLauncher::drawFlame()
 
 void RocketLauncher::draw()
 {
-    checkDoor();   // ·«“„ ﬁ»· √Ì translate
+    checkDoor();
 
     glPushMatrix();
     glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_LIGHTING_BIT);
@@ -263,14 +377,14 @@ void RocketLauncher::draw()
     drawRoom();
     drawTower();
 
+    glPushMatrix();
     glTranslatef(offsetX, BASE_Y + height, 0.0f);
     glRotatef(tilt, 0.0f, 0.0f, 1.0f);
     drawRocket();
     if (flying) drawFlame();
+    glPopMatrix();
 
-    // «·“Ã«Ã ¬Œ— ‘Ì° »„ﬂ«‰ «·€—›… „Ê «·’«—ÊŒ
-    glRotatef(-tilt, 0.0f, 0.0f, 1.0f);
-    glTranslatef(-offsetX, -(BASE_Y + height), 0.0f);
+    if (flying) drawBubbles();   // ÂÊ‰ „ﬂ«‰Â«
     drawGlass();
 
     glPopAttrib();

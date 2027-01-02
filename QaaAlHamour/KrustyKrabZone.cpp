@@ -29,8 +29,9 @@ namespace {
     TextureManager* gTexMgr    = nullptr;
     bool            hasWoodTex = false;
     bool            hasSandTex = false;
-
+	float gAlpha = 1.0f;
     void setMaterial(float r, float g, float b, float spec = 0.15f, float shine = 16.0f, float alpha = 1.0f) {
+		alpha *= gAlpha;
         GLfloat amb[4]  = { r * 0.45f, g * 0.45f, b * 0.45f, alpha };
         GLfloat diff[4] = { r, g, b, alpha };
         GLfloat spc[4]  = { spec, spec, spec, alpha };
@@ -386,6 +387,7 @@ namespace {
         }
         glPopMatrix();
     }
+
 
     void drawKitchenWallAndDoor() {
         float zWall = -3.2f;
@@ -775,10 +777,82 @@ namespace {
     }
 }
 
+#include <mmsystem.h>
+#pragma comment(lib, "winmm.lib")
+
+namespace {
+    CameraCollision* gCam = nullptr;
+    bool  restPlaying = false;
+
+    float chairPull   = 0.0f;    // „”«›… ”Õ» «·ﬂ—”Ì
+    bool  chairsOut   = false;
+    bool  cWasDown    = false;
+
+    // ÿ«Ê·… „⁄ ﬂ—«”Ì „ Õ—ﬂ…
+    void drawMovingTableSet(float tx, float tz, int chairCount, float yawDeg) {
+        glPushMatrix();
+        glTranslatef(tx, 0.64f, tz);
+        glRotatef(yawDeg, 0.0f, 1.0f, 0.0f);
+
+        setMaterial(0.36f, 0.22f, 0.11f);
+        drawCylinder(0.28f, 0.22f, 0.85f, 12);
+        setMaterial(0.66f, 0.20f, 0.16f, 0.6f, 60.0f);
+        glPushMatrix(); glTranslatef(0.0f, 0.85f, 0.0f); drawCylinder(1.02f, 1.02f, 0.14f, 16); glPopMatrix();
+        setMaterial(0.92f, 0.78f, 0.22f);
+        glPushMatrix(); glTranslatef(0.0f, 0.99f, 0.0f); drawCylinder(0.42f, 0.42f, 0.03f, 12); glPopMatrix();
+
+        float angles[3] = { 0.0f, 125.0f, 240.0f };
+        float dist = 1.42f + chairPull;
+        for (int i = 0; i < chairCount; ++i) {
+            float rad = angles[i] * PI / 180.0f;
+            glPushMatrix();
+                glTranslatef(cosf(rad) * dist, 0.0f, sinf(rad) * dist);
+                setMaterial(0.45f, 0.28f, 0.14f);
+                drawCylinder(0.32f, 0.36f, 0.54f, 12);
+                setMaterial(0.58f, 0.38f, 0.19f);
+                glPushMatrix(); glTranslatef(0.0f, 0.54f, 0.0f); drawCylinder(0.38f, 0.38f, 0.06f, 12); glPopMatrix();
+            glPopMatrix();
+        }
+        glPopMatrix();
+    }
+
+    // ·„⁄… Œ›Ì›…: »ﬁ⁄ ÷Ê¡ ‰«⁄„… ›Êﬁ «·√—÷Ì…
+    void drawFloorShine() {
+        const float spots[5][2] = {
+            {-4.5f, 5.5f}, {4.5f, 5.5f}, {0.0f, 3.5f}, {-3.0f, -1.5f}, {3.0f, -1.5f}
+        };
+
+        glPushAttrib(GL_ENABLE_BIT | GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_CURRENT_BIT);
+        glDisable(GL_LIGHTING);
+        glDisable(GL_TEXTURE_2D);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE);
+        glDepthMask(GL_FALSE);
+
+        for (int s = 0; s < 5; ++s) {
+            glBegin(GL_TRIANGLE_FAN);
+            glColor4f(1.0f, 1.0f, 0.95f, 0.18f);   // ﬁÊ… «··„⁄…
+            glVertex3f(spots[s][0], 0.66f, spots[s][1]);
+            glColor4f(1.0f, 1.0f, 0.95f, 0.0f);
+            for (int i = 0; i <= 24; ++i) {
+                float a = i / 24.0f * 2.0f * PI;
+                glVertex3f(spots[s][0] + cosf(a) * 1.7f, 0.66f, spots[s][1] + sinf(a) * 1.7f);
+            }
+            glEnd();
+        }
+
+        glDisable(GL_BLEND);
+        glPopAttrib();
+    }
+}
+
 void KrustyKrabZone::init(TextureManager& texMgr, CameraCollision& cam) {
     gTexMgr = &texMgr;
+    gCam = &cam;
     hasWoodTex = (texMgr.get("wood_floor") != 0) ? true : texMgr.loadBMP("wood_floor", "assets/textures/wood_floor.bmp");
     hasSandTex = texMgr.loadBMP("krusty_sand", "assets/textures/krusty_sand.bmp");
+
+    mciSendStringA("open assets/audio/resturant.wav type mpegvideo alias restSnd", NULL, 0, NULL);
 
     float hx = W * 0.5f;
     float hz = D * 0.5f;
@@ -790,14 +864,29 @@ void KrustyKrabZone::init(TextureManager& texMgr, CameraCollision& cam) {
 }
 
 void KrustyKrabZone::update(float dt, const bool keys[256]) {
-    bool kDown = keys['K'] || keys['k'];
+    bool kDown = keys['K'];
     if (kDown && !kWasDown) mainDoorOpen = !mainDoorOpen;
     kWasDown = kDown;
 
-        bool mDown = keys['U'] || keys['u'];
-
+    bool mDown = keys['P'];          // »«» «·„ÿ»Œ
     if (mDown && !mWasDown) kitchenDoorOpen = !kitchenDoorOpen;
     mWasDown = mDown;
+
+    bool cDown = keys['C'];          // «·ﬂ—«”Ì
+    if (cDown && !cWasDown) chairsOut = !chairsOut;
+    cWasDown = cDown;
+
+    chairPull += (chairsOut ? 0.8f : -0.8f) * dt;
+    if (chairPull > 0.5f) chairPull = 0.5f;
+    if (chairPull < 0.0f) chairPull = 0.0f;
+
+    // ’Ê  «·„ÿ⁄„: »Ì‘ €· ·„« «·ﬂ«„Ì—«  ﬂÊ‰ ÃÊ«
+    bool inside = gCam->getX() > CX - W * 0.5f && gCam->getX() < CX + W * 0.5f &&
+                  gCam->getZ() > CZ - D * 0.5f && gCam->getZ() < CZ + D * 0.5f;
+    if (inside != restPlaying) {
+        restPlaying = inside;
+        mciSendStringA(inside ? "play restSnd from 0 repeat" : "stop restSnd", NULL, 0, NULL);
+    }
 
     float speed = 150.0f * dt;
 
@@ -836,11 +925,12 @@ void KrustyKrabZone::draw() {
     glDisable(GL_TEXTURE_2D);
 
     drawWoodPlankFloor(-8.4f, 8.4f, -3.35f, 7.6f, 0.65f, 0.22f, 0.54f, 0.30f, 28);
+    drawFloorShine();
 
-    drawDiningTableSet(-5.6f,  3.8f, 3,  15.0f);
-    drawDiningTableSet( 5.6f,  3.8f, 3, -20.0f);
-    drawDiningTableSet(-5.4f,  0.2f, 2,  40.0f);
-    drawDiningTableSet( 5.4f,  0.2f, 2, -35.0f);
+    drawMovingTableSet(-5.6f,  3.8f, 3,  15.0f);
+    drawMovingTableSet( 5.6f,  3.8f, 3, -20.0f);
+    drawMovingTableSet(-5.4f,  0.2f, 2,  40.0f);
+    drawMovingTableSet( 5.4f,  0.2f, 2, -35.0f);
 
     drawShipCounter();
     drawKitchenWallAndDoor();
